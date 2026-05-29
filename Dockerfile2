@@ -1,0 +1,47 @@
+# builds a Java Spring Boot application with a React frontend
+#FROM node:22 AS frontend-build
+#WORKDIR /app
+#COPY frontend/package*.json ./
+#RUN npm install
+#COPY frontend/ ./
+#RUN npm run build
+
+#FROM maven:3.9.6-eclipse-temurin-17 AS backend-build
+#WORKDIR /app
+#COPY backend/pom.xml .
+#COPY backend/src ./src
+## copy the frontend build output to the backend resources
+#COPY --from=frontend-build /app/dist ./src/main/resources/static
+#RUN mvn clean package -DskipTests
+#
+#FROM eclipse-temurin:17-jre-alpine
+#WORKDIR /app
+#COPY --from=backend-build /app/target/*.jar app.jar
+#ENV JAVA_OPTS=""
+#EXPOSE 8080
+#ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
+
+FROM openjdk:custom-21
+
+WORKDIR /app
+
+ARG PACKAGE_NAME=build-apk.jar;
+
+# 创建日志目录
+RUN mkdir -p /app/logs
+
+COPY ../backend/target/*.jar /app/build-apk.jar
+
+# 配置容器卷
+VOLUME ["/app/logs"]
+
+# 暴露端口
+EXPOSE 8081
+
+LABEL authors="SM"
+
+ENV SPRING_PROFILES_ACTIVE=zh
+ENV JAVA_OPTS=""
+
+# 下面的启动项需要配置到 镜像生成容器时的  ENTRYPOINT选项中
+ENTRYPOINT ["sh","-c","java   -jar build-apk.jar --spring.profiles.active=$SPRING_PROFILES_ACTIVE"]
